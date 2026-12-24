@@ -557,12 +557,21 @@ def _summarize_transcript(transcript: List[Dict[str, Any]]) -> str:
 def _truncate_middle(text: str, max_chars: int) -> str:
     if max_chars <= 0 or len(text) <= max_chars:
         return text
-    keep_head = max_chars // 2
-    keep_tail = max_chars - keep_head
-    omitted = len(text) - (keep_head + keep_tail)
-    marker = f"\n\n...[truncated {omitted} chars]...\n\n"
-    keep_tail = max(0, keep_tail - len(marker))
-    return text[:keep_head] + marker + text[-keep_tail:]
+    # The marker consumes space too. Its length can grow at a digit boundary.
+    omitted = len(text) - max_chars
+    while True:
+        marker = f"\n\n...[truncated {omitted} chars]...\n\n"
+        if len(marker) >= max_chars:
+            marker = ""
+            break
+        actual = len(text) - max_chars + len(marker)
+        if actual == omitted:
+            break
+        omitted = actual
+    available = max_chars - len(marker)
+    keep_head = available // 2
+    keep_tail = available - keep_head
+    return text[:keep_head] + marker + text[len(text) - keep_tail:]
 
 
 def _build_judge_prompt(task: Task, transcript_summary: str, rubric: str) -> str:
