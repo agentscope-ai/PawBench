@@ -106,7 +106,8 @@ def count_tokens(text: str, model: str | None = None) -> int:
         return 0
     enc = _get_encoder(model)
     if enc is not None:
-        return len(enc.encode(text))
+        # Transcripts may quote control tokens as ordinary user or tool text.
+        return len(enc.encode_ordinary(text))
     # Heuristic fallback: ~0.75 words per token on English; slightly generous
     # for mixed Chinese/English content.
     words = len(re.findall(r"\S+", text))
